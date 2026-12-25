@@ -1,0 +1,11 @@
+supplier_id,supplier_name,region,contracted_lead_time_days,supplier_rating
+SUP01,Supplier 01,West,11,4.4
+SUP02,Supplier 02,North,6,4.3
+SUP03,Supplier 03,South,6,4.5
+SUP04,Supplier 04,East,12,4.9
+SUP05,Supplier 05,West,8,4.0
+SUP06,Supplier 06,North,7,3.5
+SUP07,Supplier 07,South,17,4.8
+SUP08,Supplier 08,East,7,4.5
+SUP09,Supplier 09,West,13,3.6
+SUP10,Supplier 10,North,8,4.1
