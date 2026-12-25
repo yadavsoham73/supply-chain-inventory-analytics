@@ -56,6 +56,11 @@ python python/run_analysis.py
 
 The analysis script validates records, removes duplicate/invalid sales lines, derives net sales and estimated gross profit, and exports cleaned data plus KPI summaries.
 
+
+## Interactive dashboard
+
+A browser-based dashboard is included in [`dashboard/index.html`](dashboard/index.html). To publish it with GitHub Pages, follow [`dashboard/README.md`](dashboard/README.md). The dashboard loads the public synthetic CSV data directly from this repository.
+
 ## SQL
 1. Create the database and tables using `sql/01_schema_mysql.sql`.
 2. Import dimension CSVs from `data/raw/`.
