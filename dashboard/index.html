@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Supply Chain & Inventory Analytics</title>
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121d30;--line:#25344b;--muted:#9aabc2;--text:#eef4ff;--accent:#70a5ff;--green:#4bd4a0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,Segoe UI,sans-serif}
+main{max-width:1180px;margin:auto;padding:34px 22px 60px}.top{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;flex-wrap:wrap}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.15;margin:0 0 8px}.sub,.muted{color:var(--muted)}.tag{border:1px solid #37527a;border-radius:99px;padding:6px 11px;color:#b9d1ff;font-size:12px}
+.notice{margin:22px 0;padding:12px 15px;background:#19263a;border:1px solid var(--line);border-radius:12px;color:#c8d6e9}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0}
+.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:18px;min-width:0}
+.klabel{color:var(--muted);font-size:13px}.kpi{font-size:clamp(22px,3vw,30px);font-weight:700;margin-top:8px;letter-spacing:-.5px}
+.panels{display:grid;grid-template-columns:1fr 1fr;gap:16px}.panel h2{font-size:16px;margin:0 0 14px}.chartbox{height:280px;position:relative}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}
+footer{margin-top:25px;color:var(--muted);font-size:12px}a{color:#9fc2ff}
+#status{color:var(--muted);font-size:13px;margin-top:8px}
+@media(max-width:800px){.grid{grid-template-columns:repeat(2,1fr)}.panels{grid-template-columns:1fr}}
+@media(max-width:430px){main{padding:24px 14px}.grid{gap:9px}.card{padding:13px}.kpi{font-size:21px}}
+</style>
+</head>
+<body><main>
+<header class="top"><div><h1>Supply Chain & Inventory Analytics</h1><div class="sub">Sales performance · Inventory health · Supplier reliability</div><div id="status">Loading repository data…</div></div><span class="tag">PORTFOLIO PROJECT · LIVE DATA LOAD</span></header>
+<div class="notice"><strong>Data note:</strong> This is a learning project built with synthetic sample data. It does not represent a real company or verified operational results.</div>
+<section class="grid">
+<div class="card"><div class="klabel">Delivered net sales</div><div class="kpi" id="sales">—</div></div>
+<div class="card"><div class="klabel">Units sold</div><div class="kpi" id="units">—</div></div>
+<div class="card"><div class="klabel">Supplier on-time rate</div><div class="kpi" id="ontime">—</div></div>
+<div class="card"><div class="klabel">Stockout observations</div><div class="kpi" id="stockouts">—</div></div>
+</section>
+<section class="panels">
+<div class="panel"><h2>Monthly delivered sales</h2><div class="chartbox"><canvas id="monthly"></canvas></div></div>
+<div class="panel"><h2>Revenue by product category</h2><div class="chartbox"><canvas id="category"></canvas></div></div>
+<div class="panel"><h2>Supplier on-time delivery</h2><div class="chartbox"><canvas id="supplier"></canvas></div></div>
+<div class="panel"><h2>Stockout observations by warehouse</h2><div class="chartbox"><canvas id="stockoutChart"></canvas></div></div>
+</section>
+<section class="panel" style="margin-top:16px"><h2>Supplier scorecard</h2><div style="overflow:auto"><table><thead><tr><th>Supplier</th><th>Purchase orders</th><th>On-time rate</th><th>Avg. delay (days)</th><th>Fill rate</th></tr></thead><tbody id="supplierRows"><tr><td colspan="5">Loading…</td></tr></tbody></table></div></section>
+<footer>Built with HTML, CSS, JavaScript, Papa Parse and Chart.js. Source files: <a href="https://github.com/yadavsoham73/supply-chain-inventory-analytics">GitHub repository</a>.</footer>
+</main>
+<script>
+const base='https://raw.githubusercontent.com/yadavsoham73/supply-chain-inventory-analytics/main/data/raw/';
+const getCSV=async file=>{const r=await fetch(base+file);if(!r.ok)throw new Error('Could not load '+file);return Papa.parse(await r.text(),{header:true,dynamicTyping:true,skipEmptyLines:true}).data};
+const money=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(n);
+const number=n=>new Intl.NumberFormat('en-IN',{maximumFractionDigits:0}).format(n);
+const chart=(id,type,labels,datasets)=>new Chart(document.getElementById(id),{type,data:{labels,datasets},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#c8d6e9'}}},scales:type==='doughnut'?{}:{x:{ticks:{color:'#9aabc2'},grid:{color:'#25344b'}},y:{ticks:{color:'#9aabc2'},grid:{color:'#25344b'}}}}});
+async function start(){
+try{
+const [products,sales,po,inv,suppliers,warehouses]=await Promise.all(['products.csv','sales_orders.csv','purchase_orders.csv','inventory_snapshots.csv','suppliers.csv','warehouses.csv'].map(getCSV));
+const valid=sales.filter(x=>x.order_id&&x.quantity>0&&x.discount_pct>=0&&x.discount_pct<=1&&products.some(p=>p.product_id===x.product_id));
+const unique=[...new Map(valid.map(x=>[JSON.stringify(x),x])).values()];
+const delivered=unique.filter(x=>x.order_status==='Delivered');
+const net=x=>x.quantity*x.unit_price*(1-x.discount_pct);
+const revenue=delivered.reduce((s,x)=>s+net(x),0),units=delivered.reduce((s,x)=>s+x.quantity,0);
+const poValid=po.filter(x=>x.expected_delivery_date&&x.actual_delivery_date);
+const ontime=poValid.filter(x=>new Date(x.actual_delivery_date)<=new Date(x.expected_delivery_date)).length/Math.max(1,poValid.length);
+const stockouts=inv.filter(x=>x.closing_stock===0).length;
+document.getElementById('sales').textContent=money(revenue);document.getElementById('units').textContent=number(units);
+document.getElementById('ontime').textContent=(ontime*100).toFixed(1)+'%';document.getElementById('stockouts').textContent=number(stockouts);
+const months={};delivered.forEach(x=>{const m=String(x.order_date).slice(0,7);months[m]=(months[m]||0)+net(x)});
+chart('monthly','line',Object.keys(months).sort(),[{label:'Net sales',data:Object.keys(months).sort().map(k=>+months[k].toFixed(2)),borderColor:'#70a5ff',backgroundColor:'#70a5ff22',fill:true,tension:.3}]);
+const cats={};delivered.forEach(x=>{const p=products.find(p=>p.product_id===x.product_id);if(p)cats[p.category]=(cats[p.category]||0)+net(x)});
+const catLabels=Object.keys(cats).sort((a,b)=>cats[b]-cats[a]);
+chart('category','bar',catLabels,[{label:'Net sales',data:catLabels.map(k=>+cats[k].toFixed(2)),backgroundColor:'#70a5ff'}]);
+const supplierStats=suppliers.map(s=>{const rows=poValid.filter(p=>p.supplier_id===s.supplier_id);return {name:s.supplier_name,count:rows.length,on:rows.filter(p=>new Date(p.actual_delivery_date)<=new Date(p.expected_delivery_date)).length/Math.max(1,rows.length),delay:rows.reduce((a,p)=>a+(new Date(p.actual_delivery_date)-new Date(p.expected_delivery_date))/86400000,0)/Math.max(1,rows.length),fill:rows.reduce((a,p)=>a+p.received_quantity,0)/Math.max(1,rows.reduce((a,p)=>a+p.ordered_quantity,0))}});
+chart('supplier','bar',supplierStats.map(x=>x.name),[{label:'On-time %',data:supplierStats.map(x=>+(x.on*100).toFixed(1)),backgroundColor:'#4bd4a0'}]);
+document.getElementById('supplierRows').innerHTML=supplierStats.map(x=>'<tr><td>'+x.name+'</td><td>'+x.count+'</td><td>'+((x.on*100).toFixed(1))+'%</td><td>'+x.delay.toFixed(1)+'</td><td>'+((x.fill*100).toFixed(1))+'%</td></tr>').join('');
+const wh=warehouses.map(w=>({name:w.warehouse_name,count:inv.filter(i=>i.warehouse_id===w.warehouse_id&&i.closing_stock===0).length}));
+chart('stockoutChart','bar',wh.map(x=>x.name),[{label:'Stockout observations',data:wh.map(x=>x.count),backgroundColor:'#f2a65a'}]);
+document.getElementById('status').textContent='Data loaded successfully · '+number(unique.length)+' valid unique sales rows · '+number(po.length)+' purchase orders · '+number(inv.length)+' inventory snapshots';
+}catch(e){document.getElementById('status').textContent='Dashboard could not load data: '+e.message;console.error(e)}
+}
+start();
+</script></body></html>
