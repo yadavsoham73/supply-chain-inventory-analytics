@@ -43,7 +43,7 @@ footer{margin-top:25px;color:var(--muted);font-size:12px}a{color:#9fc2ff}
 <script>
 const base='https://raw.githubusercontent.com/yadavsoham73/supply-chain-inventory-analytics/main/data/raw/';
 const getCSV=async file=>{const r=await fetch(base+file);if(!r.ok)throw new Error('Could not load '+file);return Papa.parse(await r.text(),{header:true,dynamicTyping:true,skipEmptyLines:true}).data};
-const money=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(n);
+const money=n=>new Intl.NumberFormat('en-IN',{maximumFractionDigits:0}).format(n);
 const number=n=>new Intl.NumberFormat('en-IN',{maximumFractionDigits:0}).format(n);
 const chart=(id,type,labels,datasets)=>new Chart(document.getElementById(id),{type,data:{labels,datasets},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#c8d6e9'}}},scales:type==='doughnut'?{}:{x:{ticks:{color:'#9aabc2'},grid:{color:'#25344b'}},y:{ticks:{color:'#9aabc2'},grid:{color:'#25344b'}}}}});
 async function start(){
